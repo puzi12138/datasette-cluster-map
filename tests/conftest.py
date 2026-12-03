@@ -106,8 +106,15 @@ def _serve(db_path, port, *extra_args):
 
 
 @pytest.fixture(scope="session")
-def ds_server(ds_db_path):
-    yield from _serve(ds_db_path, 8126)
+def ds_server(ds_db_path, tmp_path_factory):
+    metadata_path = tmp_path_factory.mktemp("metadata") / "metadata.json"
+    metadata_path.write_text(
+        json.dumps(
+            {"plugins": {"datasette-cluster-map": {"geojson_column": "map point"}}}
+        ),
+        encoding="utf-8",
+    )
+    yield from _serve(ds_db_path, 8126, "--metadata", str(metadata_path))
 
 
 @pytest.fixture(scope="session")
@@ -125,15 +132,3 @@ def ds_server_no_referrer_policy(ds_db_path, tmp_path_factory):
         )
     )
     yield from _serve(ds_db_path, 8127, "--metadata", str(metadata_path))
-
-
-@pytest.fixture(scope="session")
-def ds_server_geojson(ds_db_path, tmp_path_factory):
-    metadata_path = tmp_path_factory.mktemp("geojson") / "metadata.json"
-    metadata_path.write_text(
-        json.dumps(
-            {"plugins": {"datasette-cluster-map": {"geojson_column": "map point"}}}
-        ),
-        encoding="utf-8",
-    )
-    yield from _serve(ds_db_path, 8128, "--metadata", str(metadata_path))
